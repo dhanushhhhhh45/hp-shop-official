@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HP BATS - Track Order</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(120deg, #000428, #004e92, #001e4d);
+    color: white;
+    text-align: center;
+    padding: 50px 20px;
+}
+
+h1 { color: yellow; font-size: 48px; margin-bottom: 20px; }
+
+.tracking-container {
+    background: rgba(255,255,255,0.1);
+    padding: 30px;
+    border-radius: 16px;
+    max-width: 500px;
+    margin: auto;
+    backdrop-filter: blur(5px);
+}
+
+.tracking-container input, .tracking-container select, .tracking-container button {
+    width: 80%;
+    padding: 12px;
+    margin: 12px 0;
+    border-radius: 8px;
+    border: none;
+    font-size: 16px;
+}
+
+.tracking-container button {
+    background: yellow;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.tracking-container button:hover {
+    background: orange;
+    color: white;
+}
+</style>
+</head>
+<body>
+
+<h1>Track Your Order</h1>
+
+<div class="tracking-container">
+    <input type="text" id="trackingNumber" placeholder="Enter Tracking Number">
+    <select id="courierSelect">
+        <option value="">Select Courier</option>
+        <option value="st">ST Courier</option>
+        <option value="dtdc">DTDC</option>
+    </select>
+    <br>
+    <button onclick="trackOrder()">Track</button>
+</div>
+
+<script>
+function trackOrder() {
+    const trackingNumber = document.getElementById('trackingNumber').value.trim();
+    const courier = document.getElementById('courierSelect').value;
+
+    if (!trackingNumber || !courier) {
+        alert("Please enter tracking number and select courier.");
+        return;
+    }
+
+    let url = '';
+    if (courier === 'st') {
+        // ST Courier does not have public direct tracking URL
+        url = "https://www.stcourier.in/track"; 
+    } else if (courier === 'dtdc') {
+        url = "https://www.dtdc.in/tracking?awb=" + trackingNumber; 
+    }
+
+    window.open(url, "_blank");
+}
+</script>
+
+</body>
+</html>

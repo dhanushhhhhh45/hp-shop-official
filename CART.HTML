@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HP BATS - Cart</title>
+
+<style>
+body { 
+    font-family: Arial; 
+    background: linear-gradient(to bottom, #000428, #004e92); 
+    color: white; 
+    text-align: center; 
+    padding: 30px; 
+}
+h1 { font-size: 40px; color: yellow; margin-bottom: 30px; text-shadow: 0 0 10px yellow; }
+#cart-list { width: 90%; max-width: 500px; margin: auto; }
+.cart-item { background: rgba(255,255,255,0.12); margin: 10px auto; padding: 15px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; box-shadow: 0 0 10px rgba(0,0,0,0.3); }
+.remove-btn { background: none; border: none; cursor: pointer; padding: 0; }
+.remove-btn img { width: 18px; opacity: 0.8; transition: 0.2s; }
+.remove-btn img:hover { opacity: 1; transform: scale(1.15); }
+#clear-cart { background: #ff4444; font-size: 19px; padding: 10px 25px; color: white; border-radius: 10px; font-weight: bold; margin-top: 20px; cursor: pointer; box-shadow: 0 0 12px #ff4444; transition: .3s; border: none; }
+#clear-cart:hover { transform: scale(1.1); box-shadow: 0 0 18px white; }
+.payment-methods { width: 95%; max-width: 450px; margin: 30px auto; background: rgba(255,255,255,0.15); padding: 25px; border-radius: 15px; box-shadow: 0 0 18px rgba(0,0,0,0.4); }
+.payment-methods h3 { color: yellow; margin-bottom: 10px; font-size: 28px; text-shadow: 0 0 8px yellow; }
+.payment-logo { width: 80px; height: 80px; object-fit: contain; margin: 8px; cursor: pointer; transition: .3s; display: inline-block; }
+.payment-logo:hover { transform: scale(1.12); }
+#checkout-btn, .back-btn { display: inline-block; margin-top: 20px; padding: 12px 25px; background: yellow; color: black; border-radius: 10px; font-weight: bold; text-decoration: none; font-size: 18px; box-shadow: 0 0 10px yellow; transition: .3s; }
+#checkout-btn.disabled { background: gray; cursor: not-allowed; opacity: 0.6; }
+#checkout-btn:hover, .back-btn:hover { transform: scale(1.08); background: white; }
+.back-btn { margin-top: 30px; }
+.qr-popup { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,0.9); padding: 20px; border-radius: 12px; text-align: center; z-index: 1000; }
+.qr-popup img { width: 200px; height: 200px; }
+.qr-popup button { margin-top: 15px; padding: 10px 20px; background: yellow; border: none; cursor: pointer; border-radius: 8px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Your Cart</h1>
+<div id="cart-list"></div>
+<button id="clear-cart">Clear Cart</button>
+
+<div class="payment-methods">
+    <h3>Payment Methods</h3>
+    <p>Click an icon to pay. After payment, click "Proceed to Checkout".</p>
+
+    <!-- Payment icons -->
+    <img src="gpay.png" class="payment-logo" id="gpay" alt="GPay">
+    <img src="phonepe.png" class="payment-logo" id="phonepe" alt="PhonePe">
+
+    <br>
+    <a href="checkout.html" id="checkout-btn" class="disabled">Proceed to Checkout</a>
+</div>
+
+<!-- QR Popup -->
+<div class="qr-popup" id="qrPopup">
+    <h3>Scan QR to Pay</h3>
+    <img id="qrImage" src="" alt="QR Code">
+    <br>
+    <button onclick="closeQR()">Close</button>
+</div>
+
+<script>
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+const cartList = document.getElementById('cart-list');
+const checkoutBtn = document.getElementById('checkout-btn');
+
+function renderCart() {
+    cartList.innerHTML = '';
+    if(cart.length === 0){
+        cartList.innerHTML = "<p style='font-size:22px;'>Your cart is empty.</p>";
+        checkoutBtn.classList.add('disabled');
+    } else {
+        cart.forEach((item,index)=>{
+            const div=document.createElement('div');
+            div.className='cart-item';
+            div.innerHTML=`
+                <span>${item.name} - ₹${item.price}</span>
+                <button class="remove-btn" onclick="removeItem(${index})">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1214/1214428.png" alt="Remove">
+                </button>
+            `;
+            cartList.appendChild(div);
+        });
+    }
+}
+
+function removeItem(index){
+    cart.splice(index,1);
+    localStorage.setItem('cart', JSON.stringify(cart));
+    renderCart();
+}
+
+document.getElementById('clear-cart').addEventListener('click',()=>{
+    cart=[];
+    localStorage.setItem('cart',JSON.stringify(cart));
+    checkoutBtn.classList.add('disabled');
+    renderCart();
+});
+
+function getCartTotal(){
+    return cart.reduce((sum,item)=>sum+parseFloat(item.price),0);
+}
+
+// Payment click handler
+function payUPI(app){
+    const amount = getCartTotal();
+    if(amount<=0){ alert("Cart is empty!"); return; }
+
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+    if(isMobile){
+        // Open UPI app directly on mobile
+        let upiLink = '';
+        if(app==='gpay'){
+            upiLink = `upi://pay?pa=apremkumar204@okhdfcbank&pn=HP BATS&am=${amount}&cu=INR`;
+        } else if(app==='phonepe'){
+            upiLink = `upi://pay?pa=7695808704@axl&pn=HP BATS&am=${amount}&cu=INR`;
+        }
+        window.location.href = upiLink;
+    } else {
+        // Desktop: show your own QR code
+        const qr = document.getElementById('qrImage');
+        if(app==='gpay'){
+            qr.src = 'gpayscannner.jpeg';  // <-- Replace with your scanner image
+        } else if(app==='phonepe'){
+            qr.src = 'phonepescan.jpeg'; // <-- Replace with your scanner image
+        }
+        document.getElementById('qrPopup').style.display='block';
+    }
+
+    // Mark paid
+    localStorage.setItem('paid','true');
+    checkoutBtn.classList.remove('disabled');
+}
+
+document.getElementById('gpay').addEventListener('click',()=>payUPI('gpay'));
+document.getElementById('phonepe').addEventListener('click',()=>payUPI('phonepe'));
+
+function closeQR(){ document.getElementById('qrPopup').style.display='none'; }
+
+// Prevent checkout if not paid
+checkoutBtn.addEventListener('click',function(e){
+    if(!localStorage.getItem('paid')){
+        e.preventDefault();
+        alert("⚠ Please pay first by clicking GPay or PhonePe.");
+        return false;
+    }
+});
+
+renderCart();
+</script>
+
+<a href="products.html" class="back-btn">← Back to Products</a>
+
+</body>
+</html>
